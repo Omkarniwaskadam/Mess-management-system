@@ -1,0 +1,6 @@
+{
+  "name": "MessLedger",
+  "description": "Hostel mess attendance tracking, QR check-in, and monthly fee ledger management.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
