@@ -47,8 +47,10 @@ export interface MessSettings {
 export interface BootstrapStatus {
   loaded: boolean;
   messName: string;
+  ownerName: string;
   defaultMonthlyFee: number;
   ownerConfigured: boolean;
+  ownerNameConfigured: boolean;
   hasEnvPasscode: boolean;
 }
 

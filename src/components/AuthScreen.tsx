@@ -72,6 +72,7 @@ export function AuthScreen() {
     registerStudent,
     loginStudent,
     messSettings,
+    ownerName,
   } = useMess();
 
   const [studentMode, setStudentMode] = useState<StudentAuthMode>('login');
@@ -89,6 +90,7 @@ export function AuthScreen() {
   const [regPassword, setRegPassword] = useState('');
 
   // Owner Auth (Login / Initial Setup)
+  const [ownerNameInput, setOwnerNameInput] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
   const [setupPassword, setSetupPassword] = useState('');
   const [setupConfirm, setSetupConfirm] = useState('');
@@ -157,7 +159,11 @@ export function AuthScreen() {
     setFormError(null);
     setSubmitting(true);
     try {
-      const res = await loginOwner(ownerPassword);
+      const res = await loginOwner({
+        password: ownerPassword,
+        ownerName: ownerNameInput,
+        messName: setupMessName,
+      });
       if (!res.ok) {
         setFormError(res.error || 'Incorrect password.');
       }
@@ -183,6 +189,7 @@ export function AuthScreen() {
     try {
       const res = await setupOwner({
         password: setupPassword,
+        ownerName: ownerNameInput,
         messName: setupMessName,
         defaultMonthlyFee: Number(setupMonthlyFee) || 0,
       });
@@ -198,10 +205,17 @@ export function AuthScreen() {
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Top Bar Contract: 3 zones */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-12 sm:h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
-          <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            {messSettings.messName}
-          </span>
+        <div className="mx-auto flex min-h-12 sm:min-h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 py-1 sm:px-6">
+          <div className="min-w-0 shrink">
+            <p className="truncate font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              {messSettings.messName}
+            </p>
+            {ownerName && (
+              <p className="truncate text-[11px] leading-tight text-slate-500 sm:text-xs">
+                Owner: {ownerName}
+              </p>
+            )}
+          </div>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
             <button
@@ -520,6 +534,23 @@ export function AuthScreen() {
                   </div>
 
                   <form onSubmit={(e) => void handleOwnerSetup(e)} className="mt-5 space-y-4">
+                    <div>
+                      <label htmlFor="setup-owner-name" className="block text-sm font-medium text-slate-700">
+                        Mess Owner Name
+                      </label>
+                      <input
+                        id="setup-owner-name"
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        autoComplete="name"
+                        value={ownerNameInput}
+                        onChange={(e) => setOwnerNameInput(e.target.value)}
+                        placeholder="Enter your name"
+                        className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                      />
+                    </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor="setup-mess-name" className="block text-sm font-medium text-slate-700">
@@ -596,6 +627,43 @@ export function AuthScreen() {
                   </div>
 
                   <form onSubmit={(e) => void handleOwnerLogin(e)} className="mt-5 space-y-4">
+                    {!bootstrapStatus.ownerNameConfigured && (
+                      <>
+                        <div>
+                          <label htmlFor="login-owner-name" className="block text-sm font-medium text-slate-700">
+                            Mess Owner Name
+                          </label>
+                          <input
+                            id="login-owner-name"
+                            type="text"
+                            required
+                            minLength={2}
+                            maxLength={100}
+                            autoComplete="name"
+                            value={ownerNameInput}
+                            onChange={(e) => setOwnerNameInput(e.target.value)}
+                            placeholder="Enter your name"
+                            className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="login-mess-name" className="block text-sm font-medium text-slate-700">
+                            Mess / Hostel Name
+                          </label>
+                          <input
+                            id="login-mess-name"
+                            type="text"
+                            required
+                            minLength={2}
+                            maxLength={80}
+                            value={setupMessName}
+                            onChange={(e) => setSetupMessName(e.target.value)}
+                            placeholder="Enter mess or hostel name"
+                            className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                          />
+                        </div>
+                      </>
+                    )}
                     <PasswordField
                       id="owner-password"
                       label="Owner Password"

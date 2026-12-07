@@ -29,7 +29,7 @@ type MobileTab = 'id' | 'attendance' | 'payments';
 type AttendanceView = 'calendar' | 'list';
 
 export function StudentDashboard() {
-  const { studentProfile, attendanceLogs, payments, logout, messSettings } = useMess();
+  const { studentProfile, attendanceLogs, payments, logout, messSettings, ownerName } = useMess();
   const [mobileTab, setMobileTab] = useState<MobileTab>('id');
   const [attendanceView, setAttendanceView] = useState<AttendanceView>('calendar');
   const [selectedCalDate, setSelectedCalDate] = useState<string>(() => getLocalDateStr());
@@ -125,10 +125,17 @@ export function StudentDashboard() {
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Top Bar Contract: 3 zones */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-12 sm:h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
-          <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            {messSettings.messName}
-          </span>
+        <div className="mx-auto flex min-h-12 sm:min-h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 py-1 sm:px-6">
+          <div className="min-w-0 shrink">
+            <p className="truncate font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              {messSettings.messName}
+            </p>
+            {ownerName && (
+              <p className="truncate text-[11px] leading-tight text-slate-500 sm:text-xs">
+                Owner: {ownerName}
+              </p>
+            )}
+          </div>
 
           <nav className="hidden lg:flex items-center gap-6 text-sm text-slate-600">
             <a href="#mess-id" className="hover:text-slate-900 whitespace-nowrap shrink-0">

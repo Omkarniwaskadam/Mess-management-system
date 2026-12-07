@@ -34,16 +34,18 @@ interface MessContextValue {
   attendanceLogs: AttendanceLog[];
   payments: PaymentRecord[];
   messSettings: MessSettings;
+  ownerName: string;
   hasEnvPasscode: boolean;
   loadingData: boolean;
   refreshBootstrap: () => Promise<void>;
   refreshSessionData: () => Promise<void>;
   setupOwner: (input: {
     password: string;
+    ownerName: string;
     messName?: string;
     defaultMonthlyFee?: number;
   }) => Promise<ActionResult>;
-  loginOwner: (password: string) => Promise<ActionResult>;
+  loginOwner: (input: { password: string; ownerName?: string; messName?: string }) => Promise<ActionResult>;
   registerStudent: (input: {
     name: string;
     roomNumber: string;
@@ -105,8 +107,10 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
   const [bootstrapStatus, setBootstrapStatus] = useState<BootstrapStatus>({
     loaded: false,
     messName: DEFAULT_SETTINGS.messName,
+    ownerName: '',
     defaultMonthlyFee: DEFAULT_SETTINGS.defaultMonthlyFee,
     ownerConfigured: true,
+    ownerNameConfigured: false,
     hasEnvPasscode: false,
   });
 
@@ -119,6 +123,7 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
   const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLog[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [messSettings, setMessSettings] = useState<MessSettings>(DEFAULT_SETTINGS);
+  const [ownerName, setOwnerName] = useState('');
   const [hasEnvPasscode, setHasEnvPasscode] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
 
@@ -140,8 +145,10 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
       }
       const data = await parseJsonSafe<{
         messName: string;
+        ownerName: string;
         defaultMonthlyFee: number;
         ownerConfigured: boolean;
+        ownerNameConfigured: boolean;
         hasEnvPasscode: boolean;
       }>(res);
       const nextSettings: MessSettings = {
@@ -152,12 +159,15 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
             : DEFAULT_SETTINGS.defaultMonthlyFee,
       };
       setMessSettings(nextSettings);
+      setOwnerName(data.ownerName || '');
       setHasEnvPasscode(Boolean(data.hasEnvPasscode));
       setBootstrapStatus({
         loaded: true,
         messName: nextSettings.messName,
+        ownerName: data.ownerName || '',
         defaultMonthlyFee: nextSettings.defaultMonthlyFee,
         ownerConfigured: Boolean(data.ownerConfigured),
+        ownerNameConfigured: Boolean(data.ownerNameConfigured),
         hasEnvPasscode: Boolean(data.hasEnvPasscode),
       });
     } catch {
@@ -246,7 +256,12 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
   }, [session, refreshSessionData]);
 
   const setupOwner = useCallback(
-    async (input: { password: string; messName?: string; defaultMonthlyFee?: number }): Promise<ActionResult> => {
+    async (input: {
+      password: string;
+      ownerName: string;
+      messName?: string;
+      defaultMonthlyFee?: number;
+    }): Promise<ActionResult> => {
       try {
         const res = await fetch('/api/auth/owner/setup', {
           method: 'POST',
@@ -255,6 +270,7 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
         });
         const data = await parseJsonSafe<{
           token: string;
+          ownerName: string;
           messSettings: MessSettings;
           hasEnvPasscode: boolean;
         }>(res);
@@ -266,11 +282,14 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
         tokenRef.current = data.token;
         setPortalRole('owner');
         setSession({ role: 'owner', token: data.token });
+        setOwnerName(data.ownerName);
         if (data.messSettings) setMessSettings(data.messSettings);
         setHasEnvPasscode(Boolean(data.hasEnvPasscode));
         setBootstrapStatus((prev) => ({
           ...prev,
           ownerConfigured: true,
+          ownerNameConfigured: true,
+          ownerName: data.ownerName,
           messName: data.messSettings?.messName || prev.messName,
           defaultMonthlyFee: data.messSettings?.defaultMonthlyFee ?? prev.defaultMonthlyFee,
         }));
@@ -282,15 +301,20 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const loginOwner = useCallback(async (password: string): Promise<ActionResult> => {
+  const loginOwner = useCallback(async (input: {
+    password: string;
+    ownerName?: string;
+    messName?: string;
+  }): Promise<ActionResult> => {
     try {
       const res = await fetch('/api/auth/owner/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(input),
       });
       const data = await parseJsonSafe<{
         token: string;
+        ownerName: string;
         messSettings: MessSettings;
         hasEnvPasscode: boolean;
       }>(res);
@@ -302,7 +326,16 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
       tokenRef.current = data.token;
       setPortalRole('owner');
       setSession({ role: 'owner', token: data.token });
+      setOwnerName(data.ownerName);
       if (data.messSettings) setMessSettings(data.messSettings);
+      setBootstrapStatus((prev) => ({
+        ...prev,
+        ownerConfigured: true,
+        ownerNameConfigured: true,
+        ownerName: data.ownerName,
+        messName: data.messSettings?.messName || prev.messName,
+        defaultMonthlyFee: data.messSettings?.defaultMonthlyFee ?? prev.defaultMonthlyFee,
+      }));
       setHasEnvPasscode(Boolean(data.hasEnvPasscode));
       return { ok: true };
     } catch {
@@ -552,6 +585,7 @@ export function MessProvider({ children }: { children: React.ReactNode }) {
         attendanceLogs,
         payments,
         messSettings,
+        ownerName,
         hasEnvPasscode,
         loadingData,
         refreshBootstrap,

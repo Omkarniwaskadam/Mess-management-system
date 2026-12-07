@@ -22,17 +22,24 @@ const ADMIN_TABS: Array<{
 ];
 
 export function AdminDashboard() {
-  const { messSettings, logout } = useMess();
+  const { messSettings, ownerName, logout } = useMess();
   const [activeTab, setActiveTab] = useState<AdminTab>('scanner');
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Top Bar Contract: 3 zones */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-12 sm:h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
-          <span className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            {messSettings.messName}
-          </span>
+        <div className="mx-auto flex min-h-12 sm:min-h-14 max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 py-1 sm:px-6">
+          <div className="min-w-0 shrink">
+            <p className="truncate font-display text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              {messSettings.messName}
+            </p>
+            {ownerName && (
+              <p className="truncate text-[11px] leading-tight text-slate-500 sm:text-xs">
+                Owner: {ownerName}
+              </p>
+            )}
+          </div>
 
           <nav
             aria-label="Admin dashboard tabs"
@@ -70,7 +77,7 @@ export function AdminDashboard() {
         <div className="mb-5 flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 sm:mb-6 sm:pb-5 md:flex-row md:items-end">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-slate-500">
-              Mess Owner Console
+              Mess Owner Console{ownerName ? ` · ${ownerName}` : ''}
             </p>
             <h1 className="mt-0.5 truncate font-display text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {ADMIN_TABS.find((t) => t.id === activeTab)?.label}

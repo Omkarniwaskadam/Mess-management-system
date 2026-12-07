@@ -68,6 +68,7 @@ interface MessSettings {
 
 interface MessDatabase {
   ownerAuth: PasswordAuth | null;
+  ownerName: string;
   messSettings: MessSettings;
   students: StoredStudent[];
   attendanceLogs: StoredAttendanceLog[];
@@ -109,6 +110,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function createDefaultDb(): MessDatabase {
   return {
     ownerAuth: null,
+    ownerName: '',
     messSettings: {
       messName: 'Hostel Mess',
       defaultMonthlyFee: 3000,
@@ -131,6 +133,12 @@ function loadDatabase(): MessDatabase {
     const parsed = JSON.parse(raw) as Partial<MessDatabase>;
     return {
       ownerAuth: parsed.ownerAuth ?? null,
+      ownerName:
+        typeof parsed.ownerName === 'string' &&
+        parsed.ownerName.trim().length >= 2 &&
+        parsed.ownerName.trim().length <= 100
+          ? parsed.ownerName.trim()
+          : '',
       messSettings: {
         messName:
           typeof parsed.messSettings?.messName === 'string' &&
@@ -402,12 +410,14 @@ async function startServer() {
     message: { error: 'Too many registration attempts. Try again in an hour.' },
   });
 
-  // Public bootstrap status (no PII exposed)
+  // Public bootstrap details used by the sign-in screen banner.
   app.get('/api/bootstrap-status', (_req, res) => {
     res.json({
       messName: db.messSettings.messName,
+      ownerName: db.ownerName,
       defaultMonthlyFee: db.messSettings.defaultMonthlyFee,
       ownerConfigured: isOwnerConfigured(),
+      ownerNameConfigured: db.ownerName.length >= 2,
       hasEnvPasscode: getEnvOwnerPasscode().length > 0,
     });
   });
@@ -419,8 +429,14 @@ async function startServer() {
       return;
     }
 
-    const body = req.body as { password?: unknown; messName?: unknown; defaultMonthlyFee?: unknown };
+    const body = req.body as {
+      password?: unknown;
+      ownerName?: unknown;
+      messName?: unknown;
+      defaultMonthlyFee?: unknown;
+    };
     const password = typeof body.password === 'string' ? body.password : '';
+    const ownerName = typeof body.ownerName === 'string' ? body.ownerName.trim() : '';
     const messNameRaw = typeof body.messName === 'string' ? body.messName.trim() : '';
     const feeRaw = Number(body.defaultMonthlyFee);
 
@@ -429,9 +445,17 @@ async function startServer() {
       return;
     }
 
-    if (messNameRaw.length >= 2 && messNameRaw.length <= 80) {
-      db.messSettings.messName = messNameRaw;
+    if (ownerName.length < 2 || ownerName.length > 100) {
+      res.status(400).json({ error: 'Owner name must be between 2 and 100 characters.' });
+      return;
     }
+    if (messNameRaw.length < 2 || messNameRaw.length > 80) {
+      res.status(400).json({ error: 'Mess name must be between 2 and 80 characters.' });
+      return;
+    }
+
+    db.ownerName = ownerName;
+    db.messSettings.messName = messNameRaw;
     if (!Number.isNaN(feeRaw) && feeRaw >= 0 && feeRaw <= 100000) {
       db.messSettings.defaultMonthlyFee = Math.round(feeRaw);
     }
@@ -443,6 +467,7 @@ async function startServer() {
     res.status(201).json({
       token,
       role: 'owner',
+      ownerName: db.ownerName,
       messSettings: db.messSettings,
       hasEnvPasscode: false,
     });
@@ -450,7 +475,11 @@ async function startServer() {
 
   // Owner sign in
   app.post('/api/auth/owner/login', ownerLoginRateLimit, (req, res) => {
-    const body = req.body as { password?: unknown };
+    const body = req.body as {
+      password?: unknown;
+      ownerName?: unknown;
+      messName?: unknown;
+    };
     const password = typeof body.password === 'string' ? body.password : '';
     if (!password) {
       res.status(400).json({ error: 'Please enter the owner password.' });
@@ -474,10 +503,27 @@ async function startServer() {
       return;
     }
 
+    if (!db.ownerName) {
+      const ownerName = typeof body.ownerName === 'string' ? body.ownerName.trim() : '';
+      const messName = typeof body.messName === 'string' ? body.messName.trim() : '';
+      if (ownerName.length < 2 || ownerName.length > 100) {
+        res.status(400).json({ error: 'Owner name must be between 2 and 100 characters.' });
+        return;
+      }
+      if (messName.length < 2 || messName.length > 80) {
+        res.status(400).json({ error: 'Mess name must be between 2 and 80 characters.' });
+        return;
+      }
+      db.ownerName = ownerName;
+      db.messSettings.messName = messName;
+      saveDatabase(db);
+    }
+
     const token = signToken({ role: 'owner' });
     res.json({
       token,
       role: 'owner',
+      ownerName: db.ownerName,
       messSettings: db.messSettings,
       hasEnvPasscode: envPasscode.length > 0,
     });

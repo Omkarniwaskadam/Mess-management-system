@@ -26,5 +26,6 @@ This app includes an Express server and must be deployed to a Node.js host; GitH
 - Use Node.js 22.18 or newer.
 - Build with `npm install --legacy-peer-deps && npm run build`; start with `npm start`.
 - Set `NODE_ENV=production`, a stable random `SESSION_SECRET` (at least 32 characters), and `MESS_OWNER_PASSCODE` (at least 12 characters) in the host's secret settings before the first launch. Do not commit these values.
+- On the owner's first sign-in, enter the owner's name and mess name; these are saved and displayed in the website banner.
 - Attach persistent storage at the app's `data/` directory. The server stores its database there; use one server instance and keep tested backups.
 - New student registrations remain pending until the mess owner approves them in the student directory.
